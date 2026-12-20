@@ -4,14 +4,8 @@ https://www.internationalgenome.org/category/vcf/
 
 #Step 1 List the STR from STRBase
 #Step 2 -----------------------------Download the vcf files-------------------------------------#
-#GRCh37
-wget https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/ALL.chr5.phase3_shapeit2_mvncall_integrated_v5b.20130502.genotypes.vcf.gz
-wget https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/ALL.chr13.phase3_shapeit2_mvncall_integrated_v5b.20130502.genotypes.vcf.gz.tbi
 
 #########DOWNLOAD THE VCF FILES###############GRCh38
-wget https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/1000_genomes_project/release/20190312_biallelic_SNV_and_INDEL/ALL.chr10.shapeit2_integrated_snvindels_v2a_27022019.GRCh38.phased.vcf.gz
-wget https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/1000_genomes_project/release/20190312_biallelic_SNV_and_INDEL/ALL.chr10.shapeit2_integrated_snvindels_v2a_27022019.GRCh38.phased.vcf.gz.tbi
-
 BASE="https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/1000_genomes_project/release/20190312_biallelic_SNV_and_INDEL"
 SUFFIX="shapeit2_integrated_snvindels_v2a_27022019.GRCh38.phased.vcf.gz"
 
@@ -21,8 +15,8 @@ for n in 1 2 3 4 5 7 8 10 11 12 13 16 18 19 21 22; do
   echo "${BASE}/ALL.chr${n}.${SUFFIX}.tbi" >> urls_needed.txt
 done
 
-wc -l urls_needed.txt      # should be 30
-head -n 4 urls_needed.txt  # spot-check
+wc -l urls_needed.txt
+head -n 4 urls_needed.txt
 #Actual downloading
 wget --input-file=urls_needed.txt \
      --continue \
@@ -33,7 +27,6 @@ wget --input-file=urls_needed.txt \
      --output-file=download.log
 
 #Step 3 Extract Variants Within ±500 bp of Each STR
-#Example: bcftools view -r 1:230769116-230770183 ALL.chr1.shapeit2_integrated_snvindels_v2a_27022019.GRCh38.phased.vcf.gz -Oz -o D1S1656_flank2.vcf.gz
 #Create a table str_flanks.tsv
 #Extract
 while IFS=$'\t' read -r name chrom start end; do
@@ -47,7 +40,7 @@ while IFS=$'\t' read -r name chrom start end; do
   echo "done: $name"
 done < str_flanks.tsv
 
-#Step 4 -----------------------------Calculate African Population Allele Frequencies--------------#
+#Step 4 ---------------------Calculate African Population Allele Frequencies--------------#
 #Download the sample population panel
 wget https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/integrated_call_samples_v3.20130502.ALL.panel
 #Build per population sample list
