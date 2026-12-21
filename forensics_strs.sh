@@ -1,35 +1,39 @@
 #!/bin/bash
-set -euo pipefail
 
-# STEP 0 — Working directory and modules
+# ============================================================
+# STEP 0 — Modules and coordinate files
 # ============================================================
 module bcftools
+
+# Required files in the working directory (GRCh38/):
+#   str_flanks.tsv  — STR core ±500 bp (already expanded), 4 cols, no header
+#   str_250kb.tsv   — STR core coordinates only,          4 cols, no header
 
 # ============================================================
 # STEP 1 — Download GRCh38 chromosome VCFs
 # ============================================================
 BASE="https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/1000_genomes_project/release/20190312_biallelic_SNV_and_INDEL"
 SUFFIX="shapeit2_integrated_snvindels_v2a_27022019.GRCh38.phased.vcf.gz"
+CHROMS="1 2 3 4 5 7 8 10 11 12 13 16 18 19 21 22"
 
 if [ ! -f urls_needed.txt ]; then
   > urls_needed.txt
-  for n in 1 2 3 4 5 7 8 10 11 12 13 16 18 19 21 22; do
+  for n in $CHROMS; do
     echo "${BASE}/ALL.chr${n}.${SUFFIX}"     >> urls_needed.txt
     echo "${BASE}/ALL.chr${n}.${SUFFIX}.tbi" >> urls_needed.txt
   done
 fi
 
-# Check which chromosome VCFs are missing, then download only those
 missing=0
-for n in 1 2 3 4 5 7 8 10 11 12 13 16 18 19 21 22; do
+for n in $CHROMS; do
   f="ALL.chr${n}.${SUFFIX}"
   [ -f "$f" ] || { echo "MISSING: $f"; missing=1; }
 done
+
 if [ "$missing" -eq 1 ]; then
   wget --input-file=urls_needed.txt --continue --no-clobber \
-       --tries=3 --timeout=60 --background --output-file=download.log
-  echo "Download running in background — wait for it to finish before continuing."
-  exit 0
+       --tries=3 --timeout=60 --output-file=download.log
+  # wget without --background blocks until done
 fi
 
 # ============================================================
@@ -37,12 +41,12 @@ fi
 # ============================================================
 PANEL="integrated_call_samples_v3.20130502.ALL.panel"
 [ -f "$PANEL" ] || wget "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/release/20130502/${PANEL}"
+[ -s "$PANEL" ] || { echo "Panel download failed" >&2; exit 1; }
 
 POPS="YRI ESN GWD MSL LWK ACB ASW"
 for pop in $POPS; do
   awk -v p=$pop '$2==p {print $1}' "$PANEL" > ${pop}.samples.txt
 done
-# Non-African comparison set
 awk '$3!="AFR" {print $1}' "$PANEL" > nonafrican.samples.txt
 
 # ============================================================
@@ -52,19 +56,19 @@ mkdir -p 500bp_analysis
 cd 500bp_analysis
 
 while IFS=$'\t' read -r name chrom start end; do
+  [[ "$name" == "name" || -z "$name" ]] && continue
   vcf="../ALL.chr${chrom}.${SUFFIX}"
   [ -f "$vcf" ] || { echo "MISSING: $vcf — skipping $name" >&2; continue; }
   bcftools view -r ${chrom}:${start}-${end} "$vcf" -Oz -o ${name}_flank500.vcf.gz
   bcftools index -t ${name}_flank500.vcf.gz
-  echo "done: $name"
+  n=$(bcftools view -H ${name}_flank500.vcf.gz | wc -l)
+  echo "done: $name ($n records)"
 done < ../str_flanks.tsv
 cd ..
 
 # ============================================================
 # STEP 4 — ±500 bp per-population AF
 # ============================================================
-POPS="YRI ESN GWD MSL LWK ACB ASW"
-
 for vcf in 500bp_analysis/*_flank500.vcf.gz; do
   locus="$(basename "${vcf%_flank500.vcf.gz}")"
   echo "=== $locus ==="
@@ -81,7 +85,8 @@ done
 # ============================================================
 # STEP 5 — Merge ±500 bp per-population AF files
 # ============================================================
-> 500bp_analysis/merged_af.tsv
+printf "Locus\tPopulation\tCHROM\tPOS\trsID\tREF\tALT\tAF\n" \
+  > 500bp_analysis/merged_af.tsv
 for vcf in 500bp_analysis/*_flank500.vcf.gz; do
   locus="$(basename "${vcf%_flank500.vcf.gz}")"
   for pop in $POPS; do
@@ -95,17 +100,18 @@ done
 # ============================================================
 # STEP 6 — ±500 bp SNP-only subset
 # ============================================================
-# merged_af.tsv columns: 1=Locus 2=Pop 3=CHROM 4=POS 5=rsID 6=REF 7=ALT 8=AF
+# Columns of merged_af.tsv: 1=Locus 2=Population 3=CHROM 4=POS 5=rsID 6=REF 7=ALT 8=AF
 printf "Locus\tPopulation\tCHROM\tPOS\trsID\tREF\tALT\tAF\n" \
   > 500bp_analysis/merged_af_snps.tsv
 awk -F'\t' 'length($6)==1 && length($7)==1' 500bp_analysis/merged_af.tsv \
   >> 500bp_analysis/merged_af_snps.tsv
 
 # ============================================================
-# STEP 7 — ±500 bp African summary (max/min AF, range)
+# STEP 7 — ±500 bp African summary
 # ============================================================
 awk -F'\t' 'BEGIN{OFS="\t";
   print "Locus","CHROM","POS","rsID","REF","ALT","max_AF","max_pop","min_AF","range_AF"}
+NR==1 { next }
 {
   key=$1 SUBSEP $3 SUBSEP $4 SUBSEP $6 SUBSEP $7;
   af=$8+0;
@@ -126,11 +132,10 @@ END {
   }
 }' 500bp_analysis/merged_af_snps.tsv > 500bp_analysis/afr_summary_snps.tsv
 
-# Screen: common in ≥1 African population (max AF ≥ 5%)
+# Screens (input has a header, so NR==1 keeps it)
 awk -F'\t' 'NR==1 || $7>=0.05' 500bp_analysis/afr_summary_snps.tsv \
   > 500bp_analysis/afr_common_snps.tsv
 
-# Differentiated between African populations
 awk -F'\t' 'NR==1 || ($7>=0.05 && $10>=0.05)' 500bp_analysis/afr_summary_snps.tsv \
   > 500bp_analysis/afr_differentiated_snps.tsv
 
@@ -141,12 +146,14 @@ mkdir -p 250kb_analysis
 cd 250kb_analysis
 
 while IFS=$'\t' read -r name chrom start end; do
+  [[ "$name" == "name" || -z "$name" ]] && continue
   vcf="../ALL.chr${chrom}.${SUFFIX}"
   [ -f "$vcf" ] || { echo "MISSING: $vcf — skipping $name" >&2; continue; }
   s=$((start - 250000)); e=$((end + 250000)); [ $s -lt 1 ] && s=1
   bcftools view -r ${chrom}:${s}-${e} "$vcf" -Oz -o ${name}_flank250kb.vcf.gz
   bcftools index -t ${name}_flank250kb.vcf.gz
-  echo "done: $name"
+  n=$(bcftools view -H ${name}_flank250kb.vcf.gz | wc -l)
+  echo "done: $name ($n records)"
 done < ../str_250kb.tsv
 cd ..
 
@@ -169,7 +176,8 @@ done
 # ============================================================
 # STEP 10 — Merge ±250 kb per-population AF files
 # ============================================================
-> 250kb_analysis/merged_250_af.tsv
+printf "Locus\tPopulation\tCHROM\tPOS\trsID\tREF\tALT\tAF\n" \
+  > 250kb_analysis/merged_250_af.tsv
 for vcf in 250kb_analysis/*_flank250kb.vcf.gz; do
   locus="$(basename "${vcf%_flank250kb.vcf.gz}")"
   for pop in $POPS; do
@@ -183,14 +191,17 @@ done
 # ============================================================
 # STEP 11 — ±250 kb SNP-only subset
 # ============================================================
-awk -F'\t' 'length($6)==1 && length($7)==1' 250kb_analysis/merged_250_af.tsv \
+printf "Locus\tPopulation\tCHROM\tPOS\trsID\tREF\tALT\tAF\n" \
   > 250kb_analysis/merged_250_af_snps.tsv
+awk -F'\t' 'length($6)==1 && length($7)==1' 250kb_analysis/merged_250_af.tsv \
+  >> 250kb_analysis/merged_250_af_snps.tsv
 
 # ============================================================
 # STEP 12 — ±250 kb African summary + screens
 # ============================================================
 awk -F'\t' 'BEGIN{OFS="\t";
   print "Locus","CHROM","POS","rsID","REF","ALT","max_AF","max_pop","min_AF","range_AF"}
+NR==1 { next }
 {
   key=$1 SUBSEP $3 SUBSEP $4 SUBSEP $6 SUBSEP $7;
   af=$8+0;
