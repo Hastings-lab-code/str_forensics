@@ -1,13 +1,12 @@
 #!/bin/bash
-
 # ============================================================
 # STEP 0 — Modules and coordinate files
 # ============================================================
 module bcftools
 
-# Required files in the working directory (GRCh38/):
+# Required files in this directory:
 #   str_flanks.tsv  — STR core ±500 bp (already expanded), 4 cols, no header
-#   str_250kb.tsv   — STR core coordinates only,          4 cols, no header
+#   str_250kb.tsv   — STR core coordinates only,            4 cols, no header
 
 # ============================================================
 # STEP 1 — Download GRCh38 chromosome VCFs
@@ -27,13 +26,15 @@ fi
 missing=0
 for n in $CHROMS; do
   f="ALL.chr${n}.${SUFFIX}"
-  [ -f "$f" ] || { echo "MISSING: $f"; missing=1; }
+  if [ ! -f "$f" ] || [ ! -f "${f}.tbi" ]; then
+    echo "MISSING: $f or ${f}.tbi"
+    missing=1
+  fi
 done
 
 if [ "$missing" -eq 1 ]; then
   wget --input-file=urls_needed.txt --continue --no-clobber \
        --tries=3 --timeout=60 --output-file=download.log
-  # wget without --background blocks until done
 fi
 
 # ============================================================
@@ -53,18 +54,22 @@ awk '$3!="AFR" {print $1}' "$PANEL" > nonafrican.samples.txt
 # STEP 3 — ±500 bp forensic-flanking extraction
 # ============================================================
 mkdir -p 500bp_analysis
-cd 500bp_analysis
 
 while IFS=$'\t' read -r name chrom start end; do
   [[ "$name" == "name" || -z "$name" ]] && continue
-  vcf="../ALL.chr${chrom}.${SUFFIX}"
+  vcf="ALL.chr${chrom}.${SUFFIX}"
   [ -f "$vcf" ] || { echo "MISSING: $vcf — skipping $name" >&2; continue; }
-  bcftools view -r ${chrom}:${start}-${end} "$vcf" -Oz -o ${name}_flank500.vcf.gz
-  bcftools index -t ${name}_flank500.vcf.gz
-  n=$(bcftools view -H ${name}_flank500.vcf.gz | wc -l)
+  bcftools view -r ${chrom}:${start}-${end} "$vcf" \
+    -Oz -o 500bp_analysis/${name}_flank500.vcf.gz
+  bcftools index -t 500bp_analysis/${name}_flank500.vcf.gz
+  n=$(bcftools view -H 500bp_analysis/${name}_flank500.vcf.gz | wc -l)
   echo "done: $name ($n records)"
-done < ../str_flanks.tsv
-cd ..
+done < str_flanks.tsv
+
+if [ -z "$(ls -A 500bp_analysis/*_flank500.vcf.gz 2>/dev/null)" ]; then
+  echo "ERROR: no flank500 files produced — aborting" >&2
+  exit 1
+fi
 
 # ============================================================
 # STEP 4 — ±500 bp per-population AF
@@ -73,7 +78,8 @@ for vcf in 500bp_analysis/*_flank500.vcf.gz; do
   locus="$(basename "${vcf%_flank500.vcf.gz}")"
   echo "=== $locus ==="
   for pop in $POPS; do
-    bcftools view -S ${pop}.samples.txt "$vcf" -Oz -o 500bp_analysis/${locus}_${pop}.vcf.gz
+    bcftools view -S ${pop}.samples.txt "$vcf" \
+      -Oz -o 500bp_analysis/${locus}_${pop}.vcf.gz
     bcftools index -t 500bp_analysis/${locus}_${pop}.vcf.gz
     bcftools +fill-tags 500bp_analysis/${locus}_${pop}.vcf.gz -- -t AF \
       | bcftools query -f '%CHROM\t%POS\t%ID\t%REF\t%ALT\t%INFO/AF\n' \
@@ -100,7 +106,6 @@ done
 # ============================================================
 # STEP 6 — ±500 bp SNP-only subset
 # ============================================================
-# Columns of merged_af.tsv: 1=Locus 2=Population 3=CHROM 4=POS 5=rsID 6=REF 7=ALT 8=AF
 printf "Locus\tPopulation\tCHROM\tPOS\trsID\tREF\tALT\tAF\n" \
   > 500bp_analysis/merged_af_snps.tsv
 awk -F'\t' 'length($6)==1 && length($7)==1' 500bp_analysis/merged_af.tsv \
@@ -132,7 +137,6 @@ END {
   }
 }' 500bp_analysis/merged_af_snps.tsv > 500bp_analysis/afr_summary_snps.tsv
 
-# Screens (input has a header, so NR==1 keeps it)
 awk -F'\t' 'NR==1 || $7>=0.05' 500bp_analysis/afr_summary_snps.tsv \
   > 500bp_analysis/afr_common_snps.tsv
 
@@ -143,19 +147,22 @@ awk -F'\t' 'NR==1 || ($7>=0.05 && $10>=0.05)' 500bp_analysis/afr_summary_snps.ts
 # STEP 8 — ±250 kb phenotype/LD extraction
 # ============================================================
 mkdir -p 250kb_analysis
-cd 250kb_analysis
 
 while IFS=$'\t' read -r name chrom start end; do
   [[ "$name" == "name" || -z "$name" ]] && continue
-  vcf="../ALL.chr${chrom}.${SUFFIX}"
+  vcf="ALL.chr${chrom}.${SUFFIX}"
   [ -f "$vcf" ] || { echo "MISSING: $vcf — skipping $name" >&2; continue; }
-  s=$((start - 250000)); e=$((end + 250000)); [ $s -lt 1 ] && s=1
-  bcftools view -r ${chrom}:${s}-${e} "$vcf" -Oz -o ${name}_flank250kb.vcf.gz
-  bcftools index -t ${name}_flank250kb.vcf.gz
-  n=$(bcftools view -H ${name}_flank250kb.vcf.gz | wc -l)
+  bcftools view -r ${chrom}:${start}-${end} "$vcf" \
+    -Oz -o 250kb_analysis/${name}_flank250kb.vcf.gz
+  bcftools index -t 250kb_analysis/${name}_flank250kb.vcf.gz
+  n=$(bcftools view -H 250kb_analysis/${name}_flank250kb.vcf.gz | wc -l)
   echo "done: $name ($n records)"
-done < ../str_250kb.tsv
-cd ..
+done < str_250kb.tsv
+
+if [ -z "$(ls -A 250kb_analysis/*_flank250kb.vcf.gz 2>/dev/null)" ]; then
+  echo "ERROR: no flank250kb files produced — aborting" >&2
+  exit 1
+fi
 
 # ============================================================
 # STEP 9 — ±250 kb per-population AF
@@ -164,7 +171,8 @@ for vcf in 250kb_analysis/*_flank250kb.vcf.gz; do
   locus="$(basename "${vcf%_flank250kb.vcf.gz}")"
   echo "=== $locus ==="
   for pop in $POPS; do
-    bcftools view -S ${pop}.samples.txt "$vcf" -Oz -o 250kb_analysis/${locus}_${pop}.vcf.gz
+    bcftools view -S ${pop}.samples.txt "$vcf" \
+      -Oz -o 250kb_analysis/${locus}_${pop}.vcf.gz
     bcftools index -t 250kb_analysis/${locus}_${pop}.vcf.gz
     bcftools +fill-tags 250kb_analysis/${locus}_${pop}.vcf.gz -- -t AF \
       | bcftools query -f '%CHROM\t%POS\t%ID\t%REF\t%ALT\t%INFO/AF\n' \
