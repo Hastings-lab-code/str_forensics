@@ -8,25 +8,22 @@ This pipeline extracts SNPs in two windows around forensic STR loci — ±500 bp
 Requirements \
 bcftools
 
-wget, awk, bash
-
 The two coordinate files described below
 
-Input files
+Input files \
 Place these in the working directory before running:
 
-File	Description
-str_flanks.tsv	STR core ±500 bp coordinates, 4 columns, no header: name chrom start end
-str_250kb.tsv	STR core ±250 kb coordinates, 4 columns, no header: name chrom start end
-Example line:
-
-text
+File	Description \
+str_flanks.tsv	STR core ±500 bp coordinates, 4 columns, no header: name chrom start end \
+str_250kb.tsv	STR core ±250 kb coordinates, 4 columns, no header: name chrom start end \
+Example line: \
 D1S1656	1	230769116	230770183
-What the pipeline does
+
+What the pipeline does \
 Step 1 — Download VCFs
 Downloads GRCh38 phased biallelic SNV/INDEL VCFs (plus .tbi indexes) for chromosomes 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 16, 18, 19, 21, 22 from the 1000 Genomes FTP. Skips any chromosome already present.
 
-Step 2 — Sample lists
+Step 2 — Sample lists \
 Downloads the 1000 Genomes sample panel and builds per-population sample files:
 
 African pops: YRI ESN GWD MSL LWK ACB ASW
