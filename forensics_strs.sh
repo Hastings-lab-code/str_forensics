@@ -49,7 +49,7 @@ for pop in $POPS; do
   awk -v p=$pop '$2==p {print $1}' "$PANEL" > ${pop}.samples.txt
 done
 
-# NEW: non-African per-superpopulation sample lists
+# Non-African per-superpopulation sample lists
 for sp in EUR EAS SAS AMR; do
   awk -v s=$sp '$3==s {print $1}' "$PANEL" > nonAFR_${sp}.samples.txt
 done
@@ -78,7 +78,7 @@ fi
 
 # ============================================================
 # STEP 4 — ±500 bp per-population AF
-#   NEW: also compute non-African superpopulation AF
+# and also compute non-African superpopulation AF
 # ============================================================
 for vcf in 500bp_analysis/*_flank500.vcf.gz; do
   locus="$(basename "${vcf%_flank500.vcf.gz}")"
@@ -107,7 +107,7 @@ done
 
 # ============================================================
 # STEP 5 — Merge ±500 bp per-population AF files
-#   NEW: Group column (AFR / nonAFR)
+# Group column (AFR / nonAFR)
 # ============================================================
 printf "Locus\tPopulation\tGroup\tCHROM\tPOS\trsID\tREF\tALT\tAF\n" \
   > 500bp_analysis/merged_af.tsv
@@ -139,7 +139,7 @@ awk -F'\t' 'length($7)==1 && length($8)==1' 500bp_analysis/merged_af.tsv \
 
 # ============================================================
 # STEP 7 — ±500 bp African summary
-#   Updated for Group column ($3=="AFR", key cols $4,$5,$7,$8, AF=$9)
+# Group column ($3=="AFR", key cols $4,$5,$7,$8, AF=$9)
 # ============================================================
 awk -F'\t' 'BEGIN{OFS="\t";
   print "Locus","CHROM","POS","rsID","REF","ALT","max_AF","max_pop","min_AF","range_AF"}
