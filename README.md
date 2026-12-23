@@ -5,7 +5,7 @@ A bash pipeline for identifying African-enriched SNPs flanking forensic STR loci
 Overview
 This pipeline extracts SNPs in two windows around forensic STR loci — ±500 bp (forensic-flanking) and ±250 kb (phenotype/LD context) — computes per-population allele frequencies, and screens for variants that are common in African populations but rare/near-absent in non-African superpopulations.
 
-Requirements
+Requirements \
 bcftools
 
 wget, awk, bash
