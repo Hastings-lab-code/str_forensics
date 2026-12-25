@@ -1,4 +1,5 @@
-<div align="center"> 
+<div align="center">
+
 **Forensic single tandem repeats (STR) Pipeline**
 </div>
 
