@@ -109,8 +109,3 @@ Notes & caveats
 str_flanks.tsv / str_250kb.tsv must have no header.
 
 "SNP-only" filtering is done by length($7)==1 && length($8)==1 on REF/ALT — this also removes multi-allelic sites and indels.
-
-Citation
-If you use this pipeline, please cite 
-
-License
