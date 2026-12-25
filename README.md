@@ -22,26 +22,26 @@ str_250kb.tsv	STR core ±250 kb coordinates, 4 columns, no header: name chrom st
 Example line: \
 D1S1656	1	230769116	230770183
 
-What the pipeline does \
+**What the pipeline does** \
 Step 1 — Download VCFs
 Downloads GRCh38 phased biallelic SNV/INDEL VCFs (plus .tbi indexes) for chromosomes 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 16, 18, 19, 21, 22 from the 1000 Genomes FTP. Skips any chromosome already present.
 
 Step 2 — Sample lists \
 Downloads the 1000 Genomes sample panel and builds per-population sample files:
 
-African pops: YRI ESN GWD MSL LWK ACB ASW
+African populations: YRI ESN GWD MSL LWK ACB ASW
 
-Non-African superpops: EUR EAS SAS AMR
+Non-African superpopulations: EUR EAS SAS AMR
 
 Steps 3–7d — ±500 bp analysis
 
-Extracts ±500 bp windows around each STR
+*Extracts ±500 bp windows around each STR
 
-Computes per-population AF via bcftools +fill-tags
+*Computes per-population AF via bcftools +fill-tags
 
-Merges into merged_af.tsv (with Group = AFR / nonAFR)
+*Merges into merged_af.tsv (with Group = AFR / nonAFR)
 
-Filters to SNPs only (merged_af_snps.tsv)
+*Filters to SNPs only (merged_af_snps.tsv)
 
 Produces:
 
