@@ -43,21 +43,23 @@ Steps 3–7d — ±500 bp analysis
 <li>Merges into merged_af.tsv (with Group = AFR / nonAFR)</li>
 
 <li>Filters to SNPs only (merged_af_snps.tsv)</li>
-</ol>
+
 
 Produces:
+    <ol>
+    <li>afr_summary_snps.tsv — max/min AF, max population, AF range per SNP</li>
 
-afr_summary_snps.tsv — max/min AF, max population, AF range per SNP
+    <li>afr_common_snps.tsv — max_AF ≥ 0.05 in ≥1 African pop</li>
 
-afr_common_snps.tsv — max_AF ≥ 0.05 in ≥1 African pop
+    <li>afr_differentiated_snps.tsv — max_AF ≥ 0.05 and range ≥ 0.05</li>
 
-afr_differentiated_snps.tsv — max_AF ≥ 0.05 and range ≥ 0.05
+    <li>nonafr_summary_snps.tsv — max AF across non-African superpops</li>
 
-nonafr_summary_snps.tsv — max AF across non-African superpops
+    <li>afr_enriched_screen.tsv — joined table with dAF (AFR max − nonAFR max) and distance_from_STR</li>
 
-afr_enriched_screen.tsv — joined table with dAF (AFR max − nonAFR max) and distance_from_STR
-
-afr_enriched_candidates.tsv — candidates: AFR max_AF ≥ 0.05 AND nonAFR_maxAF < 0.01
+    <li>afr_enriched_candidates.tsv — candidates: AFR max_AF ≥ 0.05 AND nonAFR_maxAF < 0.01</li>
+    </ol>
+</ol>
 
 Steps 8–12d — ±250 kb analysis
 Same logic as above but with ±250 kb windows, output in 250kb_analysis/.
