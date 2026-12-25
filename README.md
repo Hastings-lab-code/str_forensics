@@ -23,7 +23,7 @@ Example line: \
 D1S1656	1	230769116	230770183
 
 **What the pipeline does** \
-Step 1 — Download VCFs
+Step 1 — Download VCFs \
 Downloads GRCh38 phased biallelic SNV/INDEL VCFs (plus .tbi indexes) for chromosomes 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 16, 18, 19, 21, 22 from the 1000 Genomes FTP. Skips any chromosome already present.
 
 Step 2 — Sample lists \
@@ -61,7 +61,7 @@ Same logic as above but with ±250 kb windows, output in 250kb_analysis/.
 
 Output structure
 text
-500bp_analysis/
+**500bp_analysis/**
 <ol>
   <li><locus>_flank500.vcf.gz(.tbi)</li>
   <li><locus>_<pop>.af.tsv</li>
@@ -74,7 +74,8 @@ text
   <li>afr_enriched_screen.tsv</li>
   <li>afr_enriched_candidates.tsv</li>
 </ol>
-250kb_analysis/
+
+**250kb_analysis/**
 <ol>
   <li><locus>_flank250kb.vcf.gz(.tbi)</li>
   <li><locus>_<pop>.af.tsv</li>
