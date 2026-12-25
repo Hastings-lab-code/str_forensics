@@ -1,14 +1,14 @@
-**Forensic single tandem repeats (STR) Pipeline**
+<div align="center">**Forensic single tandem repeats (STR) Pipeline**</div?>
 
 A bash pipeline for identifying African-enriched SNPs flanking forensic STR loci using 1000 Genomes Project data.
 
-**Overview**
+**Overview** \
 This pipeline extracts SNPs in two windows around forensic STR loci — ±500 bp (forensic-flanking) and ±250 kb (phenotype/LD context) — computes per-population allele frequencies, and screens for variants that are common in African populations but rare/near-absent in non-African superpopulations.
 
-Requirements \
-bcftools
+**Requirements** \
+1.bcftools
 
-The two coordinate files described below
+2.The two coordinate files described below
 
 Input files \
 Place these in the working directory before running:
