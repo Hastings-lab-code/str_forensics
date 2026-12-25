@@ -35,7 +35,7 @@ Non-African superpopulations: EUR EAS SAS AMR
 
 Steps 3–7d — ±500 bp analysis
 
-<ul>
+<ol>
 Extracts ±500 bp windows around each STR
 
 Computes per-population AF via bcftools +fill-tags
@@ -43,7 +43,7 @@ Computes per-population AF via bcftools +fill-tags
 Merges into merged_af.tsv (with Group = AFR / nonAFR)
 
 Filters to SNPs only (merged_af_snps.tsv)
-</ul>
+</ol>
 
 Produces:
 
