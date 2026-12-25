@@ -36,29 +36,24 @@ Non-African superpopulations: EUR EAS SAS AMR
 Steps 3–7d — ±500 bp analysis
 
 <ol>
-<li>Extracts ±500 bp windows around each STR</li>
+  <li>Extracts ±500 bp windows around each STR</li>
 
-<li>Computes per-population AF via bcftools +fill-tags</li>
+  <li>Computes per-population AF via bcftools +fill-tags</li>
 
-<li>Merges into merged_af.tsv (with Group = AFR / nonAFR)</li>
+  <li>Merges into merged_af.tsv (with Group = AFR / nonAFR)</li>
 
-<li>Filters to SNPs only (merged_af_snps.tsv)</li>
+  <li>Filters to SNPs only (merged_af_snps.tsv)</li>
 
 
 Produces:
-    <ol>
+  <ol>
     <li>afr_summary_snps.tsv — max/min AF, max population, AF range per SNP</li>
-
     <li>afr_common_snps.tsv — max_AF ≥ 0.05 in ≥1 African pop</li>
-
     <li>afr_differentiated_snps.tsv — max_AF ≥ 0.05 and range ≥ 0.05</li>
-
     <li>nonafr_summary_snps.tsv — max AF across non-African superpops</li>
-
     <li>afr_enriched_screen.tsv — joined table with dAF (AFR max − nonAFR max) and distance_from_STR</li>
-
     <li>afr_enriched_candidates.tsv — candidates: AFR max_AF ≥ 0.05 AND nonAFR_maxAF < 0.01</li>
-    </ol>
+  </ol>
 </ol>
 
 Steps 8–12d — ±250 kb analysis
@@ -67,28 +62,31 @@ Same logic as above but with ±250 kb windows, output in 250kb_analysis/.
 Output structure
 text
 500bp_analysis/
-  <locus>_flank500.vcf.gz(.tbi)
-  <locus>_<pop>.af.tsv
-  merged_af.tsv
-  merged_af_snps.tsv
-  afr_summary_snps.tsv
-  afr_common_snps.tsv
-  afr_differentiated_snps.tsv
-  nonafr_summary_snps.tsv
-  afr_enriched_screen.tsv
-  afr_enriched_candidates.tsv
-
+<ol>
+  <li><locus>_flank500.vcf.gz(.tbi)</li>
+  <li><locus>_<pop>.af.tsv</li>
+  <li>merged_af.tsv</li>
+  <li>merged_af_snps.tsv</li>
+  <li>afr_summary_snps.tsv</li>
+  <li>afr_common_snps.tsv</li>
+  <li>afr_differentiated_snps.tsv</li>
+  <li>nonafr_summary_snps.tsv</li>
+  <li>afr_enriched_screen.tsv</li>
+  <li>afr_enriched_candidates.tsv</li>
+</ol>
 250kb_analysis/
-  <locus>_flank250kb.vcf.gz(.tbi)
-  <locus>_<pop>.af.tsv
-  merged_250_af.tsv
-  merged_250_af_snps.tsv
-  afr_summary_250_snps.tsv
-  afr_common_250_snps.tsv
-  afr_differentiated_250_snps.tsv
-  nonafr_summary_250_snps.tsv
-  afr_enriched_screen_250.tsv
-  afr_enriched_candidates_250.tsv
+<ol>
+  <li><locus>_flank250kb.vcf.gz(.tbi)</li>
+  <li><locus>_<pop>.af.tsv</li>
+  <li>merged_250_af.tsv</li>
+  <li>merged_250_af_snps.tsv</li>
+  <li>afr_summary_250_snps.tsv</li>
+  <li>afr_common_250_snps.tsv</li>
+  <li>afr_differentiated_250_snps.tsv</li>
+  <li>nonafr_summary_250_snps.tsv</li>
+  <li>afr_enriched_screen_250.tsv</li>
+  <li>afr_enriched_candidates_250.tsv</li>
+</ol>
 Key output columns
 afr_enriched_screen.tsv / afr_enriched_screen_250.tsv:
 
@@ -102,9 +100,8 @@ nonAFR_maxAF	Highest AF among EUR/EAS/SAS/AMR
 dAF	max_AF − nonAFR_maxAF
 distance_from_STR	SNP position − STR start
 Running
-bash
-chmod +x forensics_strs.sh
-./forensics_strs.sh
+
+bash forensics_strs.sh
 The script is restartable — already-downloaded VCFs and existing output directories are reused. Log output goes to stdout and download.log.
 
 Notes & caveats
