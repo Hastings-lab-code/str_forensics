@@ -1,4 +1,4 @@
-<div align="center">**Forensic single tandem repeats (STR) Pipeline**</div?>
+<div align="center">**Forensic single tandem repeats (STR) Pipeline**</div>
 
 A bash pipeline for identifying African-enriched SNPs flanking forensic STR loci using 1000 Genomes Project data.
 
